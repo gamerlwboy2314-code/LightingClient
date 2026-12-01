@@ -6,7 +6,8 @@ LightingClient is an independent Minecraft Java Edition launcher built with Elec
 
 - Windows, macOS, or Linux
 - Node.js 22.12 or newer and npm 10.8 or newer
-- A Java runtime compatible with the selected release, available as `java` on `PATH` or selected in Settings
+- Git LFS is required to fetch the bundled Windows runtime when building from a checkout; run `git lfs pull` if its Java module image is not present.
+- On Windows, no separate Java installation is required; the launcher includes Eclipse Temurin 25. On macOS and Linux, a compatible Java runtime must be available as `java` on `PATH` or selected in Settings.
 - A Microsoft account with Minecraft: Java Edition
 
 Java is checked against the selected release's official version metadata. For example, Mojang currently specifies Java 21 for Minecraft 1.21.11 and Java 25 for 26.3; future releases may change this.
@@ -48,6 +49,7 @@ Session cache data is encrypted using the operating system credential facilities
 - The Skins & Capes page previews textures from the loaded Minecraft Java profile. Cape changes require sign-in; there is no public cosmetic catalog or username lookup.
 - Metadata URLs and Java requirements are read from the official manifest/version metadata, not hardcoded download URLs.
 - XMCL downloads the client, libraries, and assets with progress events and launches with the Minecraft access token and profile returned by Minecraft Services.
+- The Windows installer includes Eclipse Temurin 25 and uses it by default. Set a Java executable path in Settings to use a different installation. The bundled Windows runtime is x64.
 - The default game directory is `%APPDATA%\\.minecraft-lightingclient`. The selected directory is not deleted automatically.
 - Existing settings and encrypted sign-in cache data are copied forward from older Blockcraft Launcher data folders when LightingClient starts.
 - Java executable, additional JVM arguments, RAM, dimensions, and theme can be configured in Settings.

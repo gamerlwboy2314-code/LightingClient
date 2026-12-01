@@ -63,6 +63,12 @@
         "nsis"
       ],
       "icon": "build/lightingclient.ico",
+      "extraResources": [
+        {
+          "from": "Eclipse Adoptium/jdk-25.0.5.10002-hotspot",
+          "to": "java"
+        }
+      ],
       "artifactName": "LightingClient-Setup-${version}.${ext}"
     },
     "mac": {

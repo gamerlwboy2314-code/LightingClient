@@ -1,6 +1,6 @@
 import { PublicClientApplication, InteractionRequiredAuthError } from '@azure/msal-node'
 import type { AccountInfo, ICachePlugin, TokenCacheContext } from '@azure/msal-node'
-import { getLoaderArtifactListFor, installFabric, installTask } from '@xmcl/installer'
+import { getLoaderArtifactListFor, installDependenciesTask, installFabric, installTask } from '@xmcl/installer'
 import type { MinecraftVersionBaseInfo } from '@xmcl/installer'
 import { launch, Version as CoreVersion } from '@xmcl/core'
 import { MojangClient, MicrosoftAuthenticator } from '@xmcl/user'
@@ -32,6 +32,7 @@ const VERSION_MANIFEST_URL = 'https://launchermeta.mojang.com/mc/game/version_ma
 const MODRINTH_API_URL = 'https://api.modrinth.com/v2'
 const MODRINTH_USER_AGENT = `LightingClient/${app.getVersion()}`
 const RELEASE_MANAGER_URL = 'https://github.com/gamerlwboy2314-code/LightingClient/releases'
+const BUNDLED_JAVA_DIRECTORY = 'jdk-25.0.5.10002-hotspot'
 const MAX_REQUIRED_MODS = 30
 const MAX_MOD_FILE_BYTES = 100 * 1024 * 1024
 const MINECRAFT_SCOPES = ['XboxLive.signin', 'offline_access']
@@ -872,7 +873,7 @@ async function restoreSession(): Promise<void> {
 }
 
 async function checkJava(javaPath: string, requiredMajor: number, versionId: string): Promise<void> {
-  const executable = javaPath || 'java'
+  const executable = getJavaExecutable(javaPath)
   try {
     const { stdout, stderr } = await execFileAsync(executable, ['-version'], {
       timeout: 10_000,
@@ -886,9 +887,22 @@ async function checkJava(javaPath: string, requiredMajor: number, versionId: str
     }
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('Minecraft ')) throw error
-    if (error instanceof Error && error.message.startsWith('Could not determine')) throw error
-    throw new Error(`Java ${requiredMajor} or newer is required. Install a compatible Java runtime or set its executable path in Settings.`)
+    if (error instanceof Error && error.message.startsWith('Could not determine')) {
+      throw new Error(`${error.message} Executable: ${executable}`)
+    }
+    const reason = error instanceof Error ? ` ${error.message}` : ''
+    throw new Error(`Java ${requiredMajor} or newer is required. Install a compatible Java runtime or set its executable path in Settings. Tried "${executable}".${reason}`)
   }
+}
+
+function getJavaExecutable(javaPath: string): string {
+  if (javaPath) return javaPath
+  if (process.platform !== 'win32') return 'java'
+
+  const javaDirectory = app.isPackaged
+    ? join(process.resourcesPath, 'java')
+    : join(__dirname, '..', '..', 'Eclipse Adoptium', BUNDLED_JAVA_DIRECTORY)
+  return join(javaDirectory, 'bin', 'java.exe')
 }
 
 async function refreshMinecraftSessionIfNeeded(): Promise<void> {
@@ -1094,6 +1108,19 @@ async function launchMinecraft(value: unknown, selectedWorld: unknown): Promise<
     if (resolvedVersion.minecraftVersion !== version.id) {
       throw new Error(`Installed mod-loader profile ${versionId} does not match Minecraft ${version.id}.`)
     }
+    if (isFabric) {
+      const dependenciesTask = installDependenciesTask(resolvedVersion, { throwErrorImmediately: true })
+      emit({ type: 'status', message: `Preparing Fabric libraries for ${versionId}…` })
+      await dependenciesTask.startAndWait({
+        onStart: (childTask) => emit({ type: 'status', message: childTask.name || 'Preparing Fabric dependencies…' }),
+        onUpdate: (childTask) => {
+          const percent = childTask.total > 0
+            ? Math.max(0, Math.min(100, Math.round(childTask.progress / childTask.total * 100)))
+            : undefined
+          emit({ type: 'progress', message: childTask.name || 'Downloading Fabric dependencies…', percent })
+        }
+      })
+    }
     await checkJava(settings.javaPath, resolvedVersion.javaVersion.majorVersion, versionId)
     await refreshMinecraftSessionIfNeeded()
     const sessionState = minecraftSession
@@ -1103,7 +1130,7 @@ async function launchMinecraft(value: unknown, selectedWorld: unknown): Promise<
       gameProfile: { id: sessionState.player.uuid, name: sessionState.player.name },
       gamePath: settings.gameDir,
       resourcePath: settings.gameDir,
-      javaPath: settings.javaPath || 'java',
+      javaPath: getJavaExecutable(settings.javaPath),
       version: resolvedVersion,
       minMemory: settings.minRam,
       maxMemory: settings.maxRam,

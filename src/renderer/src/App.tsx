@@ -44,7 +44,7 @@ export default function App() {
   const [player, setPlayer] = useState<Player | null>(null)
   const [appVersion, setAppVersion] = useState('1.0.2')
   const [updateStatus, setUpdateStatus] = useState<LauncherUpdateStatus>({ status: 'idle' })
-  const [event, setEvent] = useState<LaunchEvent>({ type: 'status', message: 'Ready when you are.' })
+  const [event, setEvent] = useState<LaunchEvent>({ type: 'status', message: 'Stay sharp, Shine Brighter.' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -441,7 +441,7 @@ export default function App() {
         <div className="hero">
           <div className="hero-copy">
             <span className="pill">JAVA EDITION · VANILLA & FABRIC</span>
-            <h2>Ready when<br/><em>you are.</em></h2>
+            <h2>Stay sharp <br/><em>Strike fast.</em></h2>
             <p>Pick a Minecraft version and start playing. Your worlds and settings stay on this computer.</p>
             <div className="launch-row">
               <label className="version-picker">Minecraft version
@@ -631,7 +631,7 @@ export default function App() {
             <label>Minimum RAM (GB)<input type="number" min="1" max="64" value={settings.minRam} onChange={(e) => update('minRam', Number(e.target.value))}/></label>
             <label>Maximum RAM (GB)<input type="number" min="1" max="64" value={settings.maxRam} onChange={(e) => update('maxRam', Number(e.target.value))}/></label>
           </div>
-          <label>Java executable path<input value={settings.javaPath} onChange={(e) => update('javaPath', e.target.value)} placeholder="Leave blank to use Java found on PATH"/></label>
+          <label>Java executable path<input value={settings.javaPath} onChange={(e) => update('javaPath', e.target.value)} placeholder="Blank uses bundled Java 25 on Windows, or Java on PATH"/></label>
           <label>Additional Java arguments<input value={settings.javaArgs} onChange={(e) => update('javaArgs', e.target.value)} placeholder="-XX:+UseG1GC"/></label>
           <span className="eyebrow section-label">INSTALLATION</span><h3>Game directory</h3>
           <div className="directory"><input value={settings.gameDir} onChange={(e) => update('gameDir', e.target.value)} placeholder="Select a game directory"/><button className="outline" onClick={chooseDirectory} disabled={!settingsLoaded || busy}>Browse</button></div>
