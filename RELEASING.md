@@ -13,7 +13,9 @@ git push origin main --follow-tags
 
 `npm version patch` increments the package version and creates a matching `vX.Y.Z` tag. The tag starts the **Publish Windows release** GitHub Actions workflow. Wait for the workflow to finish, then open the release in GitHub to edit its title and description. Those release notes are shown in the launcher's update notice.
 
-The workflow uses GitHub's short-lived `GITHUB_TOKEN`; no personal access token or publisher password is stored in the launcher. The Dev Centre opens GitHub Releases in the browser, where GitHub requires the publisher to sign in.
+The workflow checks out Git LFS files, runs tests, builds the installer and updater metadata, then uploads the installer, `latest.yml`, and blockmap together to one release. GitHub's short-lived `GITHUB_TOKEN` is used; no personal access token or publisher password is stored in the launcher.
+
+To rebuild an existing version with the current workflow, open **Actions → Publish Windows release → Run workflow**, select `main`, and enter its existing tag (for example, `v1.0.5`). This is useful when a release was created before all updater assets were uploaded.
 
 ## Existing installations
 

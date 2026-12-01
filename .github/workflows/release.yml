@@ -4,9 +4,19 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing vX.Y.Z tag to rebuild and publish
+        required: true
+        type: string
 
 permissions:
   contents: write
+
+concurrency:
+  group: publish-release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -15,6 +25,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.tag || github.ref }}
           lfs: true
 
       - name: Set up Node.js
@@ -25,8 +36,14 @@ jobs:
 
       - name: Verify release tag
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          $tagVersion = $env:GITHUB_REF_NAME.TrimStart('v')
+          $releaseTag = $env:RELEASE_TAG
+          if ($releaseTag -notmatch '^v\d+\.\d+\.\d+$') {
+            throw "Release tag must use the vX.Y.Z format; received $releaseTag."
+          }
+          $tagVersion = $releaseTag.Substring(1)
           $packageVersion = node -p "require('./package.json').version"
           if ($tagVersion -ne $packageVersion) {
             throw "Release tag v$tagVersion does not match package version $packageVersion."
@@ -50,10 +67,20 @@ jobs:
             throw "Bundled Java runtime failed to run."
           }
 
-      - name: Build and publish installer
+      - name: Build application
         run: npm run build
 
-      - name: Upload installer to GitHub Releases
-        run: npx electron-builder --win nsis --publish always
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Package installer and updater metadata
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Publish updater files to GitHub Releases
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          files: |
+            release/latest.yml
+            release/LightingClient-Setup-*.exe
+            release/LightingClient-Setup-*.exe.blockmap
+          overwrite_files: true
+          make_latest: true
+          fail_on_unmatched_files: true
